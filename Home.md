@@ -1,51 +1,47 @@
-Downloads, bug tracker, documentation are at Google Code:
-http://lzfx.googlecode.com
+# This project is now unmaintained #
 
-Contact email: andrew dot collette at gmail dot com
+LZFX began life as a reboot of the LZF compression library, for use with the h5py Python HDF5 bindings.  The original author has since moved on.  If you are interested in taking over maintenance of LZFX, please contact me at (andrew dot collette at gmail dot com).
 
-## What is LZFX? ##
+## About ##
 
-LZFX is a tiny, extremely fast compression library compatible with liblzf.
-It was originally developed in support of the HDF5 for Python project
-(h5py.googlecode.com).
+LZFX is a small (one C file, 200 non-comment lines) BSD-licensed library designed for very-high-speed compression of redundant data.  It is descended from [liblzf](http://home.schmorp.de/marc/liblzf.html) and is 100% compatible with existing LZF-compressed data.
 
-The goal of LZFX is to provide high-speed compression of redundant data.
-Compression ratios are therefore not as good as other compression utilities
-like gzip or bzip.  Until fast RLE encoders, LZFX uses dictionary-style
-compression allowing it to deal with arbitrary repeated substrings, not just
-runs of identical characters.
+LZFX was originally developed as a component of the [h5py project](http://h5py.googlecode.com), which uses an LZF-based compressor to process scientific data.
 
-## How do I use it? ##
+## Details ##
 
-The library consists of two files, lzfx.c and lzfx.h.  Please read lzfx.h for
-API information.  Like LZF, you simply supply an input and output buffer.
-There are no compression settings to adjust.  You can link against liblzfx.a
-or simply copy the two source files into your project.  Since LZFX is BSD
-licensed, these approaches are legal for both open-source and proprietary
-applications.
+The API is extremely simple.  There are no knobs to adjust, except the (compile-time) option of changing the hashtable size.  The following function prototypes are reproduced from lzfx.h:
 
-## Is there a compression utility? ##
+```
+/*  Buffer-to buffer compression.
 
-Yes, an early version of a compression program (named "lzfx") is automatically
-built along with the library.  Simply run
+    Supply pre-allocated input and output buffers via ibuf and obuf, and
+    their size in bytes via ilen and olen.  Buffers may not overlap.
 
-`  $ lzfx <infile> <outfile> <c|d> `
+    On success, the function returns a non-negative value and the argument
+    olen contains the compressed size in bytes.  On failure, a negative
+    value is returned and olen is not modified.
+*/
+int lzfx_compress(const void* ibuf, unsigned int ilen,
+                        void* obuf, unsigned int *olen);
 
-to compress or decompress data.  The file format is not expected to change, but
-until LZFX reaches 1.0 status you are STRONGLY ADVISED not to use this utility
-on critical data.
+/*  Buffer-to-buffer decompression.
 
-## Acknowledgements ##
+    Supply pre-allocated input and output buffers via ibuf and obuf, and
+    their size in bytes via ilen and olen.  Buffers may not overlap.
 
-LZFX is based on the LZF code base by Marc Lehmann.  Changes include a new
-API to make it easier to use with HDF5/h5py, code refactoring, and changes
-to the decompressor to make it easier to determine the required size of a
-decompression buffer.  The LZFX compressor and decompressor are 100% compatible
-with existing LZF streams, although the file format used by the "lzfx" demo
-utility is different than that used by the "lzf" utility.
+    On success, the function returns a non-negative value and the argument
+    olen contains the uncompressed size in bytes.  On failure, a negative
+    value is returned.
 
-## Known limitations ##
+    If the failure code is LZFX_ESIZE, olen contains the minimum buffer size
+    required to hold the decompressed data.  Otherwise, olen is not modified.
 
-  * The lzfx utility is not full-featured yet
-  * You will need LZF installed to run "make check" as part of the test suite checks for cross-compatibility
-  * A benchmark program is not yet available
+    Supplying a zero *olen is a valid and supported strategy to determine the
+    required buffer size.  This does not require decompression of the entire
+    stream and is consequently very fast.  Argument obuf may be NULL in
+    this case only.
+*/
+int lzfx_decompress(const void* ibuf, unsigned int ilen,
+                          void* obuf, unsigned int *olen);
+```
